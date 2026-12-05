@@ -1,0 +1,93 @@
+# =============================================================
+# docker-compose.yml
+# 複数のコンテナ（Rails と PostgreSQL）をまとめて管理するための設定ファイルです。
+# docker compose up で、ここに書いた全部のコンテナが一緒に起動します。
+# =============================================================
+
+services:
+
+  # -----------------------------------------------------------
+  # db : データベース（PostgreSQL）のコンテナ
+  # -----------------------------------------------------------
+  db:
+    # 公式のPostgreSQLイメージを使います。
+    # バージョンを固定する理由：メジャーバージョンが変わると、
+    # 保存済みのデータが読めなくなることがあるためです。
+    image: postgres:17
+
+    # DBの初期設定を「環境変数」で渡します。
+    # この値は、あとでRails側（database.yml）の接続情報と必ず一致させます。
+    environment:
+      POSTGRES_USER: postgres        # DBのユーザー名
+      POSTGRES_PASSWORD: password    # DBのパスワード（学習用なので簡単なもの）
+
+    # データの保存場所を「名前付きボリューム」にします。
+    # コンテナは削除するとデータも消えてしまいますが、
+    # ボリュームに保存すれば docker compose down しても作ったデータが残ります。
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    # 「DBが本当に使える状態か」を確認する仕組みです。
+    # コンテナが起動した直後でも、DBの準備にはまだ数秒かかります。
+    # 準備前にRailsが接続しにいくとエラーになるので、これで防ぎます。
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s     # 5秒ごとに確認
+      timeout: 5s      # 1回の確認は5秒まで待つ
+      retries: 5       # 5回失敗したら異常とみなす
+
+  # -----------------------------------------------------------
+  # web : Rails アプリのコンテナ
+  # -----------------------------------------------------------
+  web:
+    # 同じフォルダのDockerfileからイメージを作ります（build: .）
+    build: .
+
+    # サーバー起動コマンド。2つのことをしています。
+    # ① rm -f tmp/pids/server.pid
+    #    Railsは起動中に server.pid というファイルを作ります。
+    #    コンテナが強制終了されるとこれが残り、次回
+    #    「A server is already running」エラーになるので、先に消します。
+    # ② bin/rails server -b 0.0.0.0
+    #    -b 0.0.0.0 が重要です。省略するとRailsはコンテナの中からの
+    #    アクセスしか受け付けず、あなたのブラウザから見られません。
+    command: bash -c "rm -f tmp/pids/server.pid && bin/rails server -b 0.0.0.0"
+
+    # あなたのPCの 3000番ポート → コンテナの 3000番ポート をつなぎます。
+    # これで http://localhost:3000 でRailsにアクセスできます。
+    ports:
+      - "3000:3000"
+
+    volumes:
+      # 【バインドマウント】 今いるフォルダ(.) を コンテナの /app と共有します。
+      # PCのエディタでコードを編集すると、コンテナ内にもすぐ反映されます。
+      # また rails new で作ったファイルも、PC側に残ります。
+      - .:/app
+      # 【名前付きボリューム】 gemのインストール先を保存しておきます。
+      # これがないと、コンテナを作り直すたびに全gemの再インストールになり遅くなります。
+      - bundle:/usr/local/bundle
+
+    # Rails側から使う環境変数です。
+    # database.yml で ENV.fetch("DB_HOST") のように読み取ります。
+    environment:
+      DB_HOST: db            # ← 下で定義した「db」サービスの名前がそのままホスト名になります
+      DB_USER: postgres      # ↑ dbサービスの POSTGRES_USER と同じ値にする
+      DB_PASSWORD: password  # ↑ dbサービスの POSTGRES_PASSWORD と同じ値にする
+
+    # dbが「healthy（準備完了）」になってからwebを起動します。
+    depends_on:
+      db:
+        condition: service_healthy
+
+    # docker compose run でirbなどを使うときに、キー入力を受け付けるための設定です。
+    stdin_open: true
+    tty: true
+
+# -------------------------------------------------------------
+# 名前付きボリュームの宣言
+# 上で使った postgres_data と bundle は、ここで宣言する必要があります。
+# 実体はDockerが管理する領域に保存されます。
+# -------------------------------------------------------------
+volumes:
+  postgres_data:
+  bundle:

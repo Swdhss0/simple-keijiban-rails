@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+  <link rel="stylesheet" href="../../assets/stylesheets/new.css">
+  <link rel="stylesheet" href="../../assets/stylesheets/global.css">
+</head>
+<body>
+  <div class="new">
+    <%= form_with model: @post, class: "post-form" do |f| %>
+    <h1>新しい投稿を作成</h1>
+      <label>
+        <p>タイトル</p>
+        <%= f.text_field :title, class: "input", placeholder: "タイトルを入力" %>
+      </label>
+      <label>
+        <p>テキスト</p>
+        <%= f.text_area :content, class: "input text_box",  placeholder: "テキストを入力", rows: 5 %>
+      </label>
+      <%= f.submit "送信", class: "submit" %>
+    <% end %>
+  </div>
+
+</body>
+</html>

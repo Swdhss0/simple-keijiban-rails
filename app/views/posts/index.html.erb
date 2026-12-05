@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+  <link rel="stylesheet" href="../../assets//stylesheets/index.css">
+</head>
+<body>
+  <div>
+    <h1>投稿一覧</h1>
+    <%= link_to "新しい投稿を作成", new_post_path, class: "new_link" %>
+    <ul>
+      <% @posts.each do |post| %>
+        <li>
+          <h3><%= post.title %></h3>
+          <p><%= post.content %></p>
+          <div class="btn_wrapper">
+            <%= link_to "編集", edit_post_path(post), class: "btn edit_btn" %>
+            <%= button_to "削除", post_path(post), method: :delete, class: "btn delete_btn" %>
+          </div>
+          <span>
+            <small><%= post.created_at %></small>
+          </span>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+</body>
+</html>

@@ -1,0 +1,37 @@
+.new {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+}
+.post-form {
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 0 15px 3px #d8d8d8;
+  width: 50%;
+}
+p {
+  padding: 0;
+  margin: 0;
+}
+.input {
+  padding: 10px;
+  border-radius: 10px;
+  width: 100%;
+  margin-bottom: 17px;
+  border: solid 1px rgb(160, 160, 160);
+}
+.submit {
+  width: 100%;
+  padding: 7px;
+  border-radius: 7px;
+  background-color: #1b2644;
+  color: #fff;
+  font-weight: bold;
+}
+.submit:hover {
+  cursor: pointer;
+  opacity: 0.9;
+}
+label p {
+  font-weight: bold;
+}
